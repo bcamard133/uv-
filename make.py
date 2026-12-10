@@ -17,7 +17,7 @@ BODY = ("M 430 118 C 405 245 335 300 225 300 C 125 300 82 380 95 470 "
         "C 938 900 875 800 860 680 C 850 600 892 560 905 470 "
         "C 922 300 875 140 765 78 C 680 38 598 58 572 118 Z")
 
-CX, CY = 500, 700  # medallion centre
+CX, CY = 500, 655  # medallion centre
 PLATE_Y = 290      # bottom of neck plate, sunburst origin
 
 
@@ -83,13 +83,13 @@ def chevrons(cx, cy, count, w, gap, flip=1):
 
 def engraved_tele():
     """Vertical Tele silhouette, line-engraved, centred in the medallion."""
-    s = 0.27
-    bx, by = 500, 770  # body centre
+    s = 0.2
+    bx, by = 500, 713  # body centre
     T = f"translate({bx} {by}) scale({s}) translate(-500 -680)"
     lines = "".join(f'<line x1="0" y1="{y}" x2="1000" y2="{y}" stroke="{BRASS}" stroke-width="{0.55/s:.2f}"/>'
                     for y in range(0, 1300, 13))
     neck_top = by + (118 - 680) * s  # neck pocket in page coords
-    neck_len = 200
+    neck_len = 150
     nx0, nx1 = 500 - 21, 500 + 21
     head = (f"M {nx0} {neck_top - neck_len} L {nx0-4} {neck_top-neck_len-78} "
             f"C {nx0-6} {neck_top-neck_len-96} {nx0+10} {neck_top-neck_len-104} {nx0+24} {neck_top-neck_len-98} "
@@ -97,7 +97,7 @@ def engraved_tele():
     frets = "".join(f'<line x1="{nx0}" y1="{neck_top - neck_len + d:.1f}" x2="{nx1}" y2="{neck_top - neck_len + d:.1f}" stroke="{BRASS}" stroke-width=".7"/>'
                     for d in [neck_len * (1 - 2 ** (-k / 12)) * 1.75 for k in range(1, 22)] if d < neck_len)
     tuners = "".join(f'<circle cx="{nx0+7}" cy="{neck_top-neck_len-18-k*12:.1f}" r="4" fill="url(#brassG)" stroke="{BRASS_D}" stroke-width=".6"/>' for k in range(6))
-    strings = "".join(f'<line x1="{500-12+k*4.8:.1f}" y1="{neck_top-neck_len-4}" x2="{500-12+k*4.8:.1f}" y2="{by+150}" stroke="{BRASS_D}" stroke-width=".35"/>' for k in range(6))
+    strings = "".join(f'<line x1="{500-12+k*4.8:.1f}" y1="{neck_top-neck_len-4}" x2="{500-12+k*4.8:.1f}" y2="{by+92}" stroke="{BRASS_D}" stroke-width=".35"/>' for k in range(6))
     return f'''
 <g>
   <!-- knock-out so the rosette does not run through the guitar -->
@@ -135,6 +135,25 @@ def ferrules():
     return "\n".join(out)
 
 
+import base64
+
+
+def cameos():
+    out = []
+    RING, CR = 278, 74
+    for k in range(8):
+        a = math.radians(22.5 + 45 * k)
+        x, y = CX + RING * math.cos(a), CY + RING * math.sin(a)
+        b64 = base64.b64encode(open(f"cameos/cameo_{k+1}.png", "rb").read()).decode()
+        out.append(
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{CR+10}" fill="{WHITE}"/>'
+            f'<image href="data:image/png;base64,{b64}" x="{x-CR:.1f}" y="{y-CR:.1f}" width="{2*CR}" height="{2*CR}"/>'
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{CR+3}" fill="none" stroke="{BRASS}" stroke-width="1.4"/>'
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{CR+7}" fill="none" stroke="{BRASS}" stroke-width=".5"/>'
+            + "".join(f'<circle cx="{x+(CR+10)*math.cos(2*math.pi*i/48):.1f}" cy="{y+(CR+10)*math.sin(2*math.pi*i/48):.1f}" r="1" fill="{BRASS}"/>' for i in range(48)))
+    return "".join(out)
+
+
 DEFS = f'''
 <defs>
   <linearGradient id="brassG" x1="0" y1="0" x2="1" y2="1">
@@ -151,20 +170,19 @@ DEFS = f'''
 def art():
     return f'''
 <g clip-path="url(#bodyClip)">
-  <g mask="url(#burstM)" opacity=".5">{sunburst()}</g>
+  <g mask="url(#burstM)" opacity=".38">{sunburst()}</g>
   <!-- medallion -->
-  <circle cx="{CX}" cy="{CY}" r="280" fill="{WHITE}"/>
-  {ring(280, 1.6)}{ring(274, .5)}{beads(266, 120, 1.5)}{ring(258, .5)}
-  {rosette(222, 24, 28, 18, .4, .8)}
-  {ring(186, .8)}{ring(181, .4, 1, "1.5 3")}
-  {rosette(152, 14, 20, 14, .35, .7)}
-  {ring(124, .8)}
-  {rosette(104, 8, 14, 10, .3, .55)}
+  <circle cx="{CX}" cy="{CY}" r="190" fill="{WHITE}"/>
+  {ring(190, 1.4)}{ring(185, .5)}{beads(178, 90, 1.3)}{ring(171, .5)}
+  {rosette(146, 16, 22, 16, .38, .75)}
+  {ring(118, .7)}{ring(114, .4, 1, "1.5 3")}
+  {rosette(98, 8, 14, 10, .3, .5)}
   <!-- deco framing -->
   {deco_fan(500, 1120, 62)}
   {chevrons(500, 1140, 3, 70, 11)}
 </g>
 {engraved_tele()}
+<g clip-path="url(#bodyClip)">{cameos()}</g>
 <!-- inset borders -->
 <g transform="translate(500 680) scale(0.945) translate(-500 -680)"><path d="{BODY}" fill="none" stroke="{BRASS}" stroke-width="1.6"/></g>
 <g transform="translate(500 680) scale(0.928) translate(-500 -680)"><path d="{BODY}" fill="none" stroke="{BRASS}" stroke-width=".6"/></g>
